@@ -17,9 +17,6 @@
 ## Стек разработки
 
 - C#
-- .NET 10
-- Windows Forms
-- Entity Framework Core
 - SQL Server
 - GitHub
 
