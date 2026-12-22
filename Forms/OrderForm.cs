@@ -90,6 +90,7 @@ public class OrderForm : Form
     private static void AddList(FlowLayoutPanel panel, string title, ComboBox box, object data)
     {
         panel.Controls.Add(new Label { Text = title, AutoSize = true, Padding = new Padding(5) });
+        box.BindingContext = new BindingContext();
         box.DropDownStyle = ComboBoxStyle.DropDownList;
         box.Width = 165;
         box.DisplayMember = "Name";
