@@ -140,7 +140,7 @@ public class OrderForm : Form
     {
         if (grid.CurrentRow == null) return;
         int index = grid.CurrentRow.Index;
-        cart.Items.RemoveAt(index);
+        cart.RemoveAt(index);
         RefreshCart(index);
     }
 

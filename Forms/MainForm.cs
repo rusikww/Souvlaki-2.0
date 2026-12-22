@@ -160,9 +160,10 @@ public class MainForm : Form
         {
             using var db = new ContextFactory().CreateDbContext(Array.Empty<string>());
             using OrderForm form = new OrderForm(db, cart, 0, isAdmin);
-            if (form.ShowDialog(this) == DialogResult.OK)
-                MessageBox.Show("Заказ сохранён.", "Заказ");
+            DialogResult result = form.ShowDialog(this);
             UpdateBasket();
+            if (result == DialogResult.OK)
+                MessageBox.Show("Заказ сохранён.", "Заказ");
         }
         catch (Exception)
         {
@@ -406,6 +407,8 @@ public class MainForm : Form
         }
 
         grid.Sort(grid.Columns[0], System.ComponentModel.ListSortDirection.Descending);
+        if (grid.Rows.Count > 0)
+            grid.CurrentCell = grid.Rows[0].Cells[0];
     }
 
     private void EditRecord(int id)

@@ -27,6 +27,15 @@ public class Cart
         return true;
     }
 
+    public bool RemoveAt(int index)
+    {
+        if (index < 0 || index >= Items.Count)
+            return false;
+
+        Items.RemoveAt(index);
+        return true;
+    }
+
     public decimal Total()
     {
         decimal sum = 0;
