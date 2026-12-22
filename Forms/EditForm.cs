@@ -71,10 +71,18 @@ public class EditForm : Form
             (phone && string.IsNullOrWhiteSpace(PhoneInput.Text)) ||
             (product && CategoryInput.SelectedItem == null))
         {
-            MessageBox.Show("Заполните все поля.");
+            MessageBox.Show("Заполните все поля.", "Проверьте ввод");
             return;
         }
 
-        DialogResult = DialogResult.OK;
+        if (phone && !System.Text.RegularExpressions.Regex.IsMatch(PhoneInput.Text.Trim(), @"^\+?[0-9]{7,15}$"))
+        {
+            MessageBox.Show("Введите от 7 до 15 цифр. В начале допустим знак +.", "Телефон");
+            return;
+        }
+
+        if (MessageBox.Show("Сохранить данные?", "Подтверждение", MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes)
+            DialogResult = DialogResult.OK;
     }
 }

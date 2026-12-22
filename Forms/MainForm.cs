@@ -25,6 +25,8 @@ public class MainForm : Form
     private bool loadingFilters;
     private readonly Button add = new Button { Text = "Добавить", AutoSize = true };
     private readonly Button edit = new Button { Text = "Изменить", AutoSize = true };
+    private readonly Cart cart = new Cart();
+    private readonly Button basket = new Button { Text = "Корзина", AutoSize = true };
     private string section = "Меню";
 
     public MainForm(bool isAdmin)
@@ -43,7 +45,7 @@ public class MainForm : Form
         if (isAdmin)
             names = new[] { "Меню", "Заказы", "Клиенты", "Блюда", "Сотрудники", "Категории", "Способы оплаты" };
         else
-            names = new[] { "Меню", "Заказы" };
+            names = new[] { "Меню" };
 
         foreach (string name in names)
         {
@@ -59,6 +61,8 @@ public class MainForm : Form
         toolbar.Controls.Add(sortFilter);
         toolbar.Controls.Add(add);
         toolbar.Controls.Add(edit);
+        toolbar.Controls.Add(basket);
+        basket.Click += Basket_Click;
 
         Controls.Add(grid);
         Controls.Add(toolbar);
@@ -123,12 +127,57 @@ public class MainForm : Form
 
     private void Add_Click(object? sender, EventArgs e)
     {
-        EditSafe(0);
+        if (section != "Меню")
+        {
+            EditSafe(0);
+            return;
+        }
+
+        if (grid.CurrentRow == null)
+        {
+            MessageBox.Show("Сначала выберите блюдо.", "Меню");
+            return;
+        }
+
+        Product product = new Product
+        {
+            Id = Convert.ToInt32(grid.CurrentRow.Cells[0].Value),
+            Price = Convert.ToDecimal(grid.CurrentRow.Cells[3].Value)
+        };
+        if (!cart.Add(product))
+            MessageBox.Show("Максимум 100 штук одного блюда.", "Количество");
+        UpdateBasket();
+    }
+
+    private void UpdateBasket()
+    {
+        basket.Text = $"Корзина ({cart.Items.Count})";
+    }
+
+    private void Basket_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            using var db = new ContextFactory().CreateDbContext(Array.Empty<string>());
+            using OrderForm form = new OrderForm(db, cart, 0, isAdmin);
+            if (form.ShowDialog(this) == DialogResult.OK)
+                MessageBox.Show("Заказ сохранён.", "Заказ");
+            UpdateBasket();
+        }
+        catch (Exception)
+        {
+            MessageBox.Show("Не удалось открыть корзину. Проверьте подключение к базе.", "Ошибка");
+        }
     }
 
     private void Edit_Click(object? sender, EventArgs e)
     {
-        if (grid.CurrentRow != null)
+        if (grid.CurrentRow == null)
+        {
+            MessageBox.Show("Выберите строку для изменения.", "Изменение");
+            return;
+        }
+        else
         {
             int id = Convert.ToInt32(grid.CurrentRow.Cells[0].Value);
             EditSafe(id);
@@ -137,10 +186,12 @@ public class MainForm : Form
 
     private void OpenSection(string name)
     {
-        if (!isAdmin && name != "Меню" && name != "Заказы") return;
+        if (!isAdmin && name != "Меню") return;
         section = name;
-        add.Visible = name != "Меню";
-        edit.Visible = name != "Меню" && name != "Заказы";
+        add.Text = name == "Меню" ? "В корзину" : "Добавить";
+        basket.Visible = name == "Меню";
+        UpdateBasket();
+        edit.Visible = isAdmin && name != "Меню";
 
         bool showFilters = name == "Меню" || name == "Блюда";
         categoryFilter.Visible = showFilters;
@@ -209,6 +260,8 @@ public class MainForm : Form
     {
         grid.Rows.Clear();
         grid.Columns.Clear();
+        grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
+        grid.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
         foreach (string name in names)
             grid.Columns.Add(name, name);
     }
@@ -301,7 +354,12 @@ public class MainForm : Form
 
     private void ShowOrders(SouvlakiContext db)
     {
-        Columns("ID", "Дата", "Клиент", "Сотрудник", "Блюда", "Оплата", "Сумма");
+        Columns("ID", "Дата", "Клиент", "Сотрудник", "Блюда", "Оплата", "Сумма", "Статус");
+        grid.Columns[0].ValueType = typeof(int);
+        grid.Columns[0].FillWeight = 35;
+        grid.Columns[4].FillWeight = 230;
+        grid.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+        grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
         List<OrderItem> items = db.OrderItems.ToList();
         List<Payment> payments = db.Payments.ToList();
 
@@ -342,9 +400,9 @@ public class MainForm : Form
                 amount += payment.Amount;
             }
 
-            if (Matches(order.Id.ToString(), customer.Name, customer.Phone, dishes))
+            if (Matches(order.Id.ToString(), customer.Name, customer.Phone, dishes, order.Status))
                 grid.Rows.Add(order.Id, order.Date.ToString("dd.MM.yyyy"), customer.Name,
-                    employee.Name, dishes, methodName, amount);
+                    employee.Name, dishes, methodName, amount, order.Status);
         }
 
         grid.Sort(grid.Columns[0], System.ComponentModel.ListSortDirection.Descending);
@@ -352,15 +410,14 @@ public class MainForm : Form
 
     private void EditRecord(int id)
     {
-        if (section == "Меню" || (!isAdmin && (section != "Заказы" || id != 0)))
+        if (section == "Меню" || !isAdmin)
             return;
 
         using SouvlakiContext db = new ContextFactory().CreateDbContext(Array.Empty<string>());
 
         if (section == "Заказы")
         {
-            if (id != 0) return;
-            using OrderForm order = new OrderForm(db);
+            using OrderForm order = new OrderForm(db, new Cart(), id, isAdmin);
             if (order.ShowDialog(this) == DialogResult.OK) Reload();
             return;
         }
