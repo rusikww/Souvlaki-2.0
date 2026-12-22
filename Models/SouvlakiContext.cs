@@ -21,6 +21,7 @@ public class SouvlakiContext : DbContext
     {
         modelBuilder.Entity<Product>().HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId);
         modelBuilder.Entity<Product>().Property(x => x.Price).HasPrecision(10, 2);
+        modelBuilder.Entity<Order>().Property(x => x.Status).HasMaxLength(20).HasDefaultValue("Новый");
         modelBuilder.Entity<Order>().HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId);
         modelBuilder.Entity<Order>().HasOne<Employee>().WithMany().HasForeignKey(x => x.EmployeeId);
         modelBuilder.Entity<OrderItem>().HasOne<Order>().WithMany().HasForeignKey(x => x.OrderId);

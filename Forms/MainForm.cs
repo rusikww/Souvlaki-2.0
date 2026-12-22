@@ -33,7 +33,7 @@ public class MainForm : Form
         if (isAdmin)
             Text = "Сувлачная — Администратор";
         else
-            Text = "Сувлачная — Кассир";
+            Text = "Сувлачная — Менеджер";
         ClientSize = new Size(1000, 620);
         MinimumSize = new Size(940, 420);
         StartPosition = FormStartPosition.CenterScreen;
@@ -43,7 +43,7 @@ public class MainForm : Form
         if (isAdmin)
             names = new[] { "Меню", "Заказы", "Клиенты", "Блюда", "Сотрудники", "Категории", "Способы оплаты" };
         else
-            names = new[] { "Меню", "Заказы", "Клиенты" };
+            names = new[] { "Меню", "Заказы" };
 
         foreach (string name in names)
         {
@@ -137,6 +137,7 @@ public class MainForm : Form
 
     private void OpenSection(string name)
     {
+        if (!isAdmin && name != "Меню" && name != "Заказы") return;
         section = name;
         add.Visible = name != "Меню";
         edit.Visible = name != "Меню" && name != "Заказы";
@@ -351,7 +352,7 @@ public class MainForm : Form
 
     private void EditRecord(int id)
     {
-        if (section == "Меню" || (!isAdmin && section != "Клиенты" && section != "Заказы"))
+        if (section == "Меню" || (!isAdmin && (section != "Заказы" || id != 0)))
             return;
 
         using SouvlakiContext db = new ContextFactory().CreateDbContext(Array.Empty<string>());
