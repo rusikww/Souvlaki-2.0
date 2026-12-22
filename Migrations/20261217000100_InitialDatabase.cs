@@ -160,6 +160,6 @@ public class InitialDatabase : Migration
 
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
-        SouvlakiContextModelSnapshot.BuildSchema(modelBuilder);
+        InitialSchema.BuildSchema(modelBuilder);
     }
 }

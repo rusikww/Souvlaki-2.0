@@ -29,21 +29,16 @@ public class LoginForm : Form
 
     private void Login_Click(object? sender, EventArgs e)
     {
-        string? expected = null;
-
-        if (login.Text == "admin")
-            expected = Environment.GetEnvironmentVariable("SOUVLAKI_ADMIN_PASSWORD");
-        else if (login.Text == "cashier")
-            expected = Environment.GetEnvironmentVariable("SOUVLAKI_CASHIER_PASSWORD");
-
-        if (string.IsNullOrEmpty(expected) || expected.Length < 8 || password.Text != expected)
+        string? role = Access.Login(login.Text, password.Text);
+        if (role == null)
         {
-            MessageBox.Show("Неверный логин или пароль.");
+            MessageBox.Show("Неверный логин или пароль.", "Вход");
             password.Clear();
+            password.Focus();
             return;
         }
 
-        IsAdmin = login.Text == "admin";
+        IsAdmin = role == "admin";
         DialogResult = DialogResult.OK;
     }
 }
