@@ -4,190 +4,211 @@ namespace Souvlaki;
 
 public class OrderForm : Form
 {
-    private readonly List<Product> products;
-    private readonly ComboBox customer = new ComboBox { Width = 180, DropDownStyle = ComboBoxStyle.DropDownList };
-    private readonly ComboBox employee = new ComboBox { Width = 150, DropDownStyle = ComboBoxStyle.DropDownList };
-    private readonly ComboBox method = new ComboBox { Width = 130, DropDownStyle = ComboBoxStyle.DropDownList };
-    private readonly Label total = new Label { AutoSize = true, Text = "Сумма: 0 руб." };
+    private readonly Cart cart;
+    private readonly int orderId;
+    private readonly ComboBox customer = new ComboBox();
+    private readonly ComboBox employee = new ComboBox();
+    private readonly ComboBox method = new ComboBox();
+    private readonly ComboBox status = new ComboBox();
+    private readonly ComboBox dish = new ComboBox();
+    private readonly Label total = new Label { AutoSize = true, Padding = new Padding(6) };
     private readonly DataGridView grid = new DataGridView
     {
-        Dock = DockStyle.Fill, AllowUserToAddRows = false, AllowUserToDeleteRows = false,
+        Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
+        MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect,
         AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
     };
 
-    public OrderForm(SouvlakiContext db)
+    public OrderForm(SouvlakiContext db, Cart cart, int id, bool isAdmin)
     {
-        products = db.Products.ToList();
+        if (!isAdmin && id != 0)
+            throw new UnauthorizedAccessException("Менеджер может только создавать заказы.");
 
-        Text = "Новый заказ";
-        ClientSize = new Size(820, 460);
+        this.cart = cart;
+        orderId = id;
+        Text = id == 0 ? "Корзина" : "Заказ № " + id;
+        ClientSize = new Size(860, 410);
+        MinimumSize = new Size(870, 340);
         StartPosition = FormStartPosition.CenterParent;
 
-        FillCombo(customer, db.Customers.ToList());
-        FillCombo(employee, db.Employees.ToList());
-        FillCombo(method, db.PaymentMethods.ToList());
+        FlowLayoutPanel top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 88, Padding = new Padding(6) };
+        AddList(top, "Клиент", customer, db.Customers.ToList());
+        AddList(top, "Сотрудник", employee, db.Employees.ToList());
+        AddList(top, "Оплата", method, db.PaymentMethods.ToList());
+        top.SetFlowBreak(method, true);
+        AddList(top, "Блюдо", dish, db.Products.ToList());
+        dish.Width = 210;
+        Button add = new Button { Text = "Добавить блюдо", AutoSize = true };
+        top.Controls.Add(add);
+        add.Click += Add_Click;
 
-        FlowLayoutPanel top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 65, Padding = new Padding(6) };
-        top.Controls.Add(new Label { Text = "Клиент", AutoSize = true });
-        top.Controls.Add(customer);
-        top.Controls.Add(new Label { Text = "Сотрудник", AutoSize = true });
-        top.Controls.Add(employee);
-        top.Controls.Add(new Label { Text = "Оплата", AutoSize = true });
-        top.Controls.Add(method);
+        if (isAdmin)
+        {
+            status.DropDownStyle = ComboBoxStyle.DropDownList;
+            status.Items.AddRange(new[] { "Новый", "Готовится", "Готов", "Выдан", "Отменён" });
+            status.SelectedIndex = 0;
+            top.Controls.Add(new Label { Text = "Статус", AutoSize = true, Padding = new Padding(5) });
+            top.Controls.Add(status);
+        }
 
-        grid.Columns.Add("Id", "ID");
+        if (id != 0)
+        {
+            Order order = db.Orders.Single(x => x.Id == id);
+            Payment payment = db.Payments.Single(x => x.OrderId == id);
+            customer.SelectedValue = order.CustomerId;
+            employee.SelectedValue = order.EmployeeId;
+            method.SelectedValue = payment.PaymentMethodId;
+            status.SelectedItem = order.Status;
+            cart.Items.AddRange(db.OrderItems.Where(x => x.OrderId == id).ToList());
+        }
+
         grid.Columns.Add("Name", "Блюдо");
-        grid.Columns.Add("Price", "Цена");
+        grid.Columns.Add("Price", "Цена, руб.");
         grid.Columns.Add("Quantity", "Количество");
-        for (int i = 0; i < 3; i++)
-            grid.Columns[i].ReadOnly = true;
+        grid.Columns.Add("Sum", "Сумма, руб.");
+        foreach (DataGridViewColumn column in grid.Columns)
+            column.SortMode = DataGridViewColumnSortMode.NotSortable;
 
-        foreach (Product p in products)
-            grid.Rows.Add(p.Id, p.Name, p.Price, 0);
-
-        grid.Sort(grid.Columns[1], System.ComponentModel.ListSortDirection.Ascending);
-        grid.CellEndEdit += Grid_CellEndEdit;
-
-        FlowLayoutPanel bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 45, Padding = new Padding(6) };
-        Button save = new Button { Text = "Создать заказ", AutoSize = true };
-        bottom.Controls.Add(total);
-        bottom.Controls.Add(save);
-
+        FlowLayoutPanel bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 50, Padding = new Padding(6) };
+        Button less = new Button { Text = "− 1", Height = 29 };
+        Button more = new Button { Text = "+ 1", Height = 29 };
+        Button remove = new Button { Text = "Убрать", Height = 29 };
+        Button save = new Button { Text = id == 0 ? "Оформить заказ" : "Сохранить заказ", AutoSize = true };
+        bottom.Controls.AddRange(new Control[] { less, more, remove, total, save });
+        less.Click += Quantity_Click;
+        more.Click += Quantity_Click;
+        more.Tag = 1;
+        less.Tag = -1;
+        remove.Click += Remove_Click;
         save.Click += Save_Click;
-
         Controls.Add(grid);
         Controls.Add(bottom);
         Controls.Add(top);
+        RefreshCart(0);
     }
 
-    private static void FillCombo(ComboBox box, object data)
+    private static void AddList(FlowLayoutPanel panel, string title, ComboBox box, object data)
     {
+        panel.Controls.Add(new Label { Text = title, AutoSize = true, Padding = new Padding(5) });
+        box.DropDownStyle = ComboBoxStyle.DropDownList;
+        box.Width = 165;
         box.DisplayMember = "Name";
         box.ValueMember = "Id";
         box.DataSource = data;
+        panel.Controls.Add(box);
     }
 
-    private void Grid_CellEndEdit(object? sender, DataGridViewCellEventArgs e)
+    private void RefreshCart(int index)
     {
-        UpdateTotal();
+        grid.Rows.Clear();
+        foreach (OrderItem item in cart.Items)
+        {
+            string name = "Блюдо № " + item.ProductId;
+            foreach (Product product in dish.Items)
+                if (product.Id == item.ProductId)
+                    name = product.Name;
+            grid.Rows.Add(name, item.Price, item.Quantity, item.Price * item.Quantity);
+        }
+
+        if (grid.Rows.Count > 0)
+            grid.CurrentCell = grid.Rows[Math.Min(index, grid.Rows.Count - 1)].Cells[0];
+        total.Text = "Итого: " + cart.Total().ToString("0.00") + " руб.";
+    }
+
+    private void Add_Click(object? sender, EventArgs e)
+    {
+        if (dish.SelectedItem is Product product)
+        {
+            if (!cart.Add(product))
+                MessageBox.Show("Максимум 100 штук одного блюда.", "Количество");
+            RefreshCart(cart.Items.FindIndex(x => x.ProductId == product.Id));
+        }
+    }
+
+    private void Quantity_Click(object? sender, EventArgs e)
+    {
+        if (grid.CurrentRow == null || sender is not Button button) return;
+        int index = grid.CurrentRow.Index;
+        OrderItem item = cart.Items[index];
+        if (!cart.SetQuantity(item, item.Quantity + Convert.ToInt32(button.Tag)))
+            MessageBox.Show("Допустимо от 1 до 100. Для удаления нажмите «Убрать».", "Количество");
+        RefreshCart(index);
+    }
+
+    private void Remove_Click(object? sender, EventArgs e)
+    {
+        if (grid.CurrentRow == null) return;
+        int index = grid.CurrentRow.Index;
+        cart.Items.RemoveAt(index);
+        RefreshCart(index);
     }
 
     private void Save_Click(object? sender, EventArgs e)
     {
+        if (customer.SelectedValue == null || employee.SelectedValue == null ||
+            method.SelectedValue == null || cart.Items.Count == 0)
+        {
+            MessageBox.Show("Выберите клиента, сотрудника, оплату и хотя бы одно блюдо.", "Проверьте заказ");
+            return;
+        }
+
+        decimal amount = cart.Total();
+        if (amount > 99999999.99m)
+        {
+            MessageBox.Show("Слишком большая сумма заказа.");
+            return;
+        }
+
+        string state = status.SelectedItem as string ?? "Новый";
+        string question = $"Сохранить заказ на {amount:0.00} руб.? Статус: {state}";
+        if (MessageBox.Show(question, "Подтверждение", MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+
         try
         {
-            SaveOrder();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Ошибка");
-        }
-    }
-
-    private List<OrderItem>? ReadItems()
-    {
-        List<OrderItem> items = new List<OrderItem>();
-
-        foreach (DataGridViewRow row in grid.Rows)
-        {
-            int quantity;
-            if (!int.TryParse(Convert.ToString(row.Cells[3].Value), out quantity))
-                return null;
-
-            if (quantity < 0 || quantity > 100)
-                return null;
-
-            if (quantity == 0)
-                continue;
-
-            int id = Convert.ToInt32(row.Cells[0].Value);
-            foreach (Product product in products)
+            using var db = new ContextFactory().CreateDbContext(Array.Empty<string>());
+            using var transaction = db.Database.BeginTransaction();
+            Order order;
+            Payment payment;
+            if (orderId == 0)
             {
-                if (product.Id == id)
-                {
-                    OrderItem item = new OrderItem();
-                    item.ProductId = product.Id;
-                    item.Quantity = quantity;
-                    item.Price = product.Price;
-                    items.Add(item);
-                    break;
-                }
+                order = new Order { Date = DateTime.Now };
+                db.Orders.Add(order);
+                payment = new Payment();
             }
+            else
+            {
+                order = db.Orders.Single(x => x.Id == orderId);
+                payment = db.Payments.Single(x => x.OrderId == orderId);
+                db.OrderItems.RemoveRange(db.OrderItems.Where(x => x.OrderId == orderId));
+            }
+
+            order.CustomerId = (int)customer.SelectedValue;
+            order.EmployeeId = (int)employee.SelectedValue;
+            order.Status = state;
+            db.SaveChanges();
+
+            foreach (OrderItem item in cart.Items)
+            {
+                db.OrderItems.Add(new OrderItem
+                {
+                    OrderId = order.Id, ProductId = item.ProductId,
+                    Quantity = item.Quantity, Price = item.Price
+                });
+            }
+
+            payment.OrderId = order.Id;
+            payment.PaymentMethodId = (int)method.SelectedValue;
+            payment.Amount = amount;
+            if (orderId == 0) db.Payments.Add(payment);
+            db.SaveChanges();
+            transaction.Commit();
+            cart.Items.Clear();
+            DialogResult = DialogResult.OK;
         }
-
-        return items;
-    }
-
-    private decimal CalculateTotal(List<OrderItem> items)
-    {
-        decimal amount = 0;
-        foreach (OrderItem item in items)
+        catch (Exception)
         {
-            amount += item.Price * item.Quantity;
+            MessageBox.Show("Заказ не сохранён. Проверьте подключение и данные заказа.", "Ошибка");
         }
-
-        return amount;
-    }
-
-    private void UpdateTotal()
-    {
-        List<OrderItem>? items = ReadItems();
-
-        if (items == null)
-        {
-            total.Text = "Проверьте количество";
-            return;
-        }
-
-        decimal amount = CalculateTotal(items);
-        if (amount > 99999999m)
-            total.Text = "Слишком большая сумма";
-        else
-            total.Text = "Сумма: " + amount.ToString("0.00") + " руб.";
-    }
-
-    private void SaveOrder()
-    {
-        grid.EndEdit();
-        List<OrderItem>? items = ReadItems();
-
-        if (customer.SelectedValue == null || employee.SelectedValue == null ||
-            method.SelectedValue == null || items == null || items.Count == 0)
-        {
-            MessageBox.Show("Выберите клиента, сотрудника, оплату и блюда.");
-            return;
-        }
-
-        decimal amount = CalculateTotal(items);
-        if (amount > 99999999m)
-        {
-            MessageBox.Show("Слишком большая сумма.");
-            return;
-        }
-
-        using SouvlakiContext db = new ContextFactory().CreateDbContext(Array.Empty<string>());
-        using var transaction = db.Database.BeginTransaction();
-        Order order = new Order
-        {
-            Date = DateTime.Now,
-            CustomerId = (int)customer.SelectedValue,
-            EmployeeId = (int)employee.SelectedValue
-        };
-        db.Orders.Add(order);
-        db.SaveChanges();
-
-        foreach (OrderItem item in items)
-        {
-            item.OrderId = order.Id;
-            db.OrderItems.Add(item);
-        }
-
-        db.Payments.Add(new Payment
-        {
-            OrderId = order.Id, PaymentMethodId = (int)method.SelectedValue, Amount = amount
-        });
-        db.SaveChanges();
-        transaction.Commit();
-        DialogResult = DialogResult.OK;
     }
 }
