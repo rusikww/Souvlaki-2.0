@@ -65,6 +65,25 @@ public class EditForm : Form
         AcceptButton = save;
     }
 
+    private bool ValidPhone(string text)
+    {
+        int start = 0;
+        if (text.Length > 0 && text[0] == '+')
+            start = 1;
+
+        int count = text.Length - start;
+        if (count < 7 || count > 15)
+            return false;
+
+        for (int i = start; i < text.Length; i++)
+        {
+            if (text[i] < '0' || text[i] > '9')
+                return false;
+        }
+
+        return true;
+    }
+
     private void Save_Click(object? sender, EventArgs e)
     {
         if (string.IsNullOrWhiteSpace(NameInput.Text) ||
@@ -75,7 +94,7 @@ public class EditForm : Form
             return;
         }
 
-        if (phone && !System.Text.RegularExpressions.Regex.IsMatch(PhoneInput.Text.Trim(), @"^\+?[0-9]{7,15}$"))
+        if (phone && !ValidPhone(PhoneInput.Text.Trim()))
         {
             MessageBox.Show("Введите от 7 до 15 цифр. В начале допустим знак +.", "Телефон");
             return;

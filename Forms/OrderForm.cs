@@ -26,7 +26,10 @@ public class OrderForm : Form
 
         this.cart = cart;
         orderId = id;
-        Text = id == 0 ? "Корзина" : "Заказ № " + id;
+        if (id == 0)
+            Text = "Корзина";
+        else
+            Text = "Заказ № " + id;
         ClientSize = new Size(860, 410);
         MinimumSize = new Size(870, 340);
         StartPosition = FormStartPosition.CenterParent;
@@ -53,13 +56,17 @@ public class OrderForm : Form
 
         if (id != 0)
         {
-            Order order = db.Orders.Single(x => x.Id == id);
-            Payment payment = db.Payments.Single(x => x.OrderId == id);
+            Order order = GetOrder(db, id);
+            Payment payment = GetPayment(db, id);
             customer.SelectedValue = order.CustomerId;
             employee.SelectedValue = order.EmployeeId;
             method.SelectedValue = payment.PaymentMethodId;
             status.SelectedItem = order.Status;
-            cart.Items.AddRange(db.OrderItems.Where(x => x.OrderId == id).ToList());
+            foreach (OrderItem item in db.OrderItems.ToList())
+            {
+                if (item.OrderId == id)
+                    cart.Items.Add(item);
+            }
         }
 
         grid.Columns.Add("Name", "Блюдо");
@@ -73,7 +80,11 @@ public class OrderForm : Form
         Button less = new Button { Text = "− 1", Height = 29 };
         Button more = new Button { Text = "+ 1", Height = 29 };
         Button remove = new Button { Text = "Убрать", Height = 29 };
-        Button save = new Button { Text = id == 0 ? "Оформить заказ" : "Сохранить заказ", AutoSize = true };
+        Button save = new Button { AutoSize = true };
+        if (id == 0)
+            save.Text = "Оформить заказ";
+        else
+            save.Text = "Сохранить заказ";
         bottom.Controls.AddRange(new Control[] { less, more, remove, total, save });
         less.Click += Quantity_Click;
         more.Click += Quantity_Click;
@@ -85,6 +96,34 @@ public class OrderForm : Form
         Controls.Add(bottom);
         Controls.Add(top);
         RefreshCart(0);
+    }
+
+    private static Order GetOrder(SouvlakiContext db, int id)
+    {
+        Order? order = db.Orders.Find(id);
+        if (order == null)
+            throw new Exception("Заказ не найден.");
+
+        return order;
+    }
+
+    private static Payment GetPayment(SouvlakiContext db, int id)
+    {
+        Payment? result = null;
+        foreach (Payment payment in db.Payments.ToList())
+        {
+            if (payment.OrderId == id)
+            {
+                if (result != null)
+                    throw new Exception("У заказа несколько оплат.");
+                result = payment;
+            }
+        }
+
+        if (result == null)
+            throw new Exception("Оплата не найдена.");
+
+        return result;
     }
 
     private static void AddList(FlowLayoutPanel panel, string title, ComboBox box, object data)
@@ -112,23 +151,42 @@ public class OrderForm : Form
         }
 
         if (grid.Rows.Count > 0)
-            grid.CurrentCell = grid.Rows[Math.Min(index, grid.Rows.Count - 1)].Cells[0];
+        {
+            if (index >= grid.Rows.Count)
+                index = grid.Rows.Count - 1;
+            if (index < 0)
+                index = 0;
+            grid.CurrentCell = grid.Rows[index].Cells[0];
+        }
         total.Text = "Итого: " + cart.Total().ToString("0.00") + " руб.";
     }
 
     private void Add_Click(object? sender, EventArgs e)
     {
-        if (dish.SelectedItem is Product product)
+        if (dish.SelectedItem == null)
+            return;
+
+        Product product = (Product)dish.SelectedItem;
+        if (!cart.Add(product))
+            MessageBox.Show("Максимум 100 штук одного блюда.", "Количество");
+
+        for (int i = 0; i < cart.Items.Count; i++)
         {
-            if (!cart.Add(product))
-                MessageBox.Show("Максимум 100 штук одного блюда.", "Количество");
-            RefreshCart(cart.Items.FindIndex(x => x.ProductId == product.Id));
+            if (cart.Items[i].ProductId == product.Id)
+            {
+                RefreshCart(i);
+                return;
+            }
         }
+        RefreshCart(0);
     }
 
     private void Quantity_Click(object? sender, EventArgs e)
     {
-        if (grid.CurrentRow == null || sender is not Button button) return;
+        if (grid.CurrentRow == null || sender == null)
+            return;
+
+        Button button = (Button)sender;
         int index = grid.CurrentRow.Index;
         OrderItem item = cart.Items[index];
         if (!cart.SetQuantity(item, item.Quantity + Convert.ToInt32(button.Tag)))
@@ -160,15 +218,18 @@ public class OrderForm : Form
             return;
         }
 
-        string state = status.SelectedItem as string ?? "Новый";
-        string question = $"Сохранить заказ на {amount:0.00} руб.? Статус: {state}";
+        string state = "Новый";
+        if (status.SelectedItem != null)
+            state = (string)status.SelectedItem;
+
+        string question = "Сохранить заказ на " + amount.ToString("0.00") + " руб.? Статус: " + state;
         if (MessageBox.Show(question, "Подтверждение", MessageBoxButtons.YesNo,
             MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
 
         try
         {
-            using var db = new ContextFactory().CreateDbContext(Array.Empty<string>());
-            using var transaction = db.Database.BeginTransaction();
+            using SouvlakiContext db = ContextFactory.Open();
+            using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction = db.Database.BeginTransaction();
             Order order;
             Payment payment;
             if (orderId == 0)
@@ -179,9 +240,13 @@ public class OrderForm : Form
             }
             else
             {
-                order = db.Orders.Single(x => x.Id == orderId);
-                payment = db.Payments.Single(x => x.OrderId == orderId);
-                db.OrderItems.RemoveRange(db.OrderItems.Where(x => x.OrderId == orderId));
+                order = GetOrder(db, orderId);
+                payment = GetPayment(db, orderId);
+                foreach (OrderItem item in db.OrderItems.ToList())
+                {
+                    if (item.OrderId == orderId)
+                        db.OrderItems.Remove(item);
+                }
             }
 
             order.CustomerId = (int)customer.SelectedValue;

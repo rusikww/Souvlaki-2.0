@@ -10,13 +10,13 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
 
-        using var login = new LoginForm();
+        using LoginForm login = new LoginForm();
         if (login.ShowDialog() != DialogResult.OK)
             return;
 
         try
         {
-            using var db = new ContextFactory().CreateDbContext(Array.Empty<string>());
+            using SouvlakiContext db = ContextFactory.Open();
             db.Database.Migrate();
             Application.Run(new MainForm(login.IsAdmin));
         }

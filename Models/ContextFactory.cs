@@ -7,7 +7,12 @@ public class ContextFactory : IDesignTimeDbContextFactory<SouvlakiContext>
 {
     public SouvlakiContext CreateDbContext(string[] args)
     {
-        var options = new DbContextOptionsBuilder<SouvlakiContext>();
+        return Open();
+    }
+
+    public static SouvlakiContext Open()
+    {
+        DbContextOptionsBuilder<SouvlakiContext> options = new DbContextOptionsBuilder<SouvlakiContext>();
         options.UseSqlServer(@"Server=(localdb)\MSSQLLocalDB;Database=Souvlaki;Trusted_Connection=True;TrustServerCertificate=True");
         return new SouvlakiContext(options.Options);
     }

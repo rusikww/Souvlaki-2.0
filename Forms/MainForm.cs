@@ -90,8 +90,7 @@ public class MainForm : Form
 
     private void LoadCategories()
     {
-        using SouvlakiContext db = new ContextFactory()
-            .CreateDbContext(Array.Empty<string>());
+        using SouvlakiContext db = ContextFactory.Open();
 
         List<Category> categories = new List<Category>();
         categories.Add(new Category { Id = 0, Name = "Все категории" });
@@ -109,8 +108,11 @@ public class MainForm : Form
 
     private void Menu_Click(object? sender, EventArgs e)
     {
-        if (sender is Button button)
-            OpenSection(button.Text);
+        if (sender == null)
+            return;
+
+        Button button = (Button)sender;
+        OpenSection(button.Text);
     }
 
     private void Search_TextChanged(object? sender, EventArgs e)
@@ -151,14 +153,14 @@ public class MainForm : Form
 
     private void UpdateBasket()
     {
-        basket.Text = $"Корзина ({cart.Items.Count})";
+        basket.Text = "Корзина (" + cart.Items.Count + ")";
     }
 
     private void Basket_Click(object? sender, EventArgs e)
     {
         try
         {
-            using var db = new ContextFactory().CreateDbContext(Array.Empty<string>());
+            using SouvlakiContext db = ContextFactory.Open();
             using OrderForm form = new OrderForm(db, cart, 0, isAdmin);
             DialogResult result = form.ShowDialog(this);
             UpdateBasket();
@@ -189,7 +191,10 @@ public class MainForm : Form
     {
         if (!isAdmin && name != "Меню") return;
         section = name;
-        add.Text = name == "Меню" ? "В корзину" : "Добавить";
+        if (name == "Меню")
+            add.Text = "В корзину";
+        else
+            add.Text = "Добавить";
         basket.Visible = name == "Меню";
         UpdateBasket();
         edit.Visible = isAdmin && name != "Меню";
@@ -269,7 +274,7 @@ public class MainForm : Form
 
     private void Reload()
     {
-        using SouvlakiContext db = new ContextFactory().CreateDbContext(Array.Empty<string>());
+        using SouvlakiContext db = ContextFactory.Open();
 
         if (section == "Меню" || section == "Блюда")
         {
@@ -416,7 +421,7 @@ public class MainForm : Form
         if (section == "Меню" || !isAdmin)
             return;
 
-        using SouvlakiContext db = new ContextFactory().CreateDbContext(Array.Empty<string>());
+        using SouvlakiContext db = ContextFactory.Open();
 
         if (section == "Заказы")
         {
