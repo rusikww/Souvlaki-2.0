@@ -9,7 +9,7 @@
 <body>
 <header>
     <nav class="nav">
-        <a class="logo" asp-controller="Home" asp-action="Index">SOUVLAKI<span>.</span></a>
+        <a class="logo" asp-controller="Home" asp-action="Index">Сувлачная</a>
         <div class="navlinks">
             <a asp-controller="Home" asp-action="Index">Меню</a>
             @if (User.Identity?.IsAuthenticated == true)
@@ -39,6 +39,6 @@
     }
     @RenderBody()
 </main>
-<footer class="container footer">Сувлачная · Учебный проект · Исаханян Руслан</footer>
+<footer class="container footer">Сувлачная — Исаханян Руслан</footer>
 </body>
 </html>

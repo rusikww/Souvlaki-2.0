@@ -2,19 +2,10 @@
 @{
     ViewData["Title"] = "Меню";
 }
-<section class="hero">
-    <div>
-        <p class="eyebrow">ГРЕЧЕСКАЯ КУХНЯ</p>
-        <h1>Вкус Греции.<br />Каждый день.</h1>
-        <p>Сочные сувлаки, гирос, гарниры и прохладные напитки.</p>
-        <a class="button" href="#menu">Смотреть меню</a>
-    </div>
-    <div class="hero-art" aria-hidden="true">
-        <span>✦</span><strong>SOU<br />VLA<br />KI.</strong><small>FRESH • SIMPLE • GREEK</small>
-    </div>
-</section>
+<h1>Сувлачная</h1>
+<p>Выберите блюда и оформите заказ.</p>
 <section id="menu">
-    <div class="section-head"><h2>Наше меню</h2><span class="muted">Позиций: @Model.Products.Count</span></div>
+    <div class="section-head"><h2>Меню</h2><span class="muted">Позиций: @Model.Products.Count</span></div>
     <form method="get" asp-action="Index" class="filters">
         <input name="search" value="@Model.Search" placeholder="Найти блюдо..." />
         <select name="categoryId">
@@ -43,7 +34,6 @@
                     categoryName = category.Name;
             }
             <article class="card">
-                <div class="dish-art"><span>@categoryName</span><strong>@product.Name</strong><i>✦</i></div>
                 <div class="card-body">
                     <span class="eyebrow">@categoryName</span>
                     <h3>@product.Name</h3>
@@ -53,7 +43,7 @@
                         {
                             <form asp-controller="Cart" asp-action="Add" method="post">
                                 <input type="hidden" name="id" value="@product.Id" />
-                                <button>В корзину +</button>
+                                <button>В корзину</button>
                             </form>
                         }
                         else
