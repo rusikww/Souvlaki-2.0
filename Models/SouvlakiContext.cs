@@ -17,8 +17,15 @@ public class SouvlakiContext : DbContext
     public DbSet<OrderItem> OrderItems { get; set; } = null!;
     public DbSet<Payment> Payments { get; set; } = null!;
 
+    public DbSet<UserAccount> Users { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<UserAccount>().HasKey("Login");
+        modelBuilder.Entity<UserAccount>().Property("Login").HasMaxLength(40);
+        modelBuilder.Entity<UserAccount>().Property("Salt").HasMaxLength(24);
+        modelBuilder.Entity<UserAccount>().Property("PasswordHash").HasMaxLength(44);
+
         modelBuilder.Entity<Product>().HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId);
         modelBuilder.Entity<Product>().Property(x => x.Price).HasPrecision(10, 2);
         modelBuilder.Entity<Order>().Property(x => x.Status).HasMaxLength(20).HasDefaultValue("Новый");

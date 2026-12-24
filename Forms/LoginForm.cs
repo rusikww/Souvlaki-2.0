@@ -10,7 +10,7 @@ public class LoginForm : Form
     public LoginForm()
     {
         Text = "Вход в сувлачную";
-        ClientSize = new Size(320, 220);
+        ClientSize = new Size(320, 265);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -22,14 +22,37 @@ public class LoginForm : Form
         Controls.Add(new Label { Left = 25, Top = 82, Text = "Пароль", AutoSize = true });
         Controls.Add(password);
         Controls.Add(button);
+        Button register = new Button { Left = 25, Top = 200, Width = 270, Height = 32, Text = "Регистрация" };
+        register.Click += Register_Click;
+        Controls.Add(register);
         AcceptButton = button;
 
         button.Click += Login_Click;
     }
 
+    private void Register_Click(object? sender, EventArgs e)
+    {
+        using RegisterForm form = new RegisterForm();
+        if (form.ShowDialog(this) == DialogResult.OK)
+        {
+            login.Text = form.UserLogin;
+            password.Clear();
+            password.Focus();
+        }
+    }
+
     private void Login_Click(object? sender, EventArgs e)
     {
-        string? role = Access.Login(login.Text, password.Text);
+        string? role;
+        try
+        {
+            role = Accounts.Login(login.Text, password.Text);
+        }
+        catch (Exception)
+        {
+            MessageBox.Show("Не удалось выполнить вход. Проверьте подключение к базе.", "Ошибка");
+            return;
+        }
         if (role == null)
         {
             MessageBox.Show("Неверный логин или пароль.", "Вход");

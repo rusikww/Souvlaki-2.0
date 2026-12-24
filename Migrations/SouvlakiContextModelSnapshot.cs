@@ -210,6 +210,27 @@ namespace Souvlaki.Migrations
                     b.ToTable("Products");
                 });
 
+            modelBuilder.Entity("Souvlaki.Models.UserAccount", b =>
+                {
+                    b.Property<string>("Login")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(44)
+                        .HasColumnType("nvarchar(44)");
+
+                    b.Property<string>("Salt")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.HasKey("Login");
+
+                    b.ToTable("Users");
+                });
+
             modelBuilder.Entity("Souvlaki.Models.Order", b =>
                 {
                     b.HasOne("Souvlaki.Models.Customer", null)
