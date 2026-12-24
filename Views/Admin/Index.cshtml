@@ -1,0 +1,111 @@
+@model AdminPage
+@{
+    ViewData["Title"] = "Управление";
+}
+<p class="eyebrow">АДМИНИСТРАТОР</p>
+<h1>Управление сувлачной</h1>
+<div class="stats"><div class="panel">Блюда<strong>@Model.Products.Count</strong></div><div class="panel">Заказы<strong>@Model.Orders.Count</strong></div><div class="panel">Клиенты<strong>@Model.Customers.Count</strong></div></div>
+<section class="panel">
+    <h2>Заказы</h2>
+    <div class="table-scroll">
+        <table><thead><tr><th>№</th><th>Дата</th><th>Клиент</th><th>Состав</th><th>Сумма</th><th>Статус</th><th></th></tr></thead><tbody>
+        @foreach (Order order in Model.Orders)
+        {
+            string customer = "";
+            string dishes = "";
+            decimal amount = 0;
+            foreach (Customer item in Model.Customers)
+            {
+                if (item.Id == order.CustomerId)
+                    customer = item.Name;
+            }
+            foreach (OrderItem item in Model.OrderItems)
+            {
+                if (item.OrderId == order.Id)
+                {
+                    foreach (Product product in Model.Products)
+                    {
+                        if (product.Id == item.ProductId)
+                            dishes += product.Name + " × " + item.Quantity + "; ";
+                    }
+                }
+            }
+            foreach (Payment payment in Model.Payments)
+            {
+                if (payment.OrderId == order.Id)
+                    amount += payment.Amount;
+            }
+            <tr><td>@order.Id</td><td>@order.Date.ToString("dd.MM.yyyy")</td><td>@customer</td><td>@dishes</td><td>@amount.ToString("0.00") ₽</td><td>@order.Status</td>
+            <td><form asp-controller="Cart" asp-action="Edit" method="post"><input type="hidden" name="id" value="@order.Id" /><button class="outline">Изменить</button></form></td></tr>
+        }
+        </tbody></table>
+    </div>
+</section>
+<section class="panel">
+    <h2>Блюда</h2>
+    <form asp-action="Product" method="post" class="filters">
+        <input type="hidden" name="id" value="0" />
+        <input name="name" placeholder="Новое блюдо" required maxlength="100" />
+        <input name="price" type="number" min="0.01" max="99999999.99" step="0.01" placeholder="Цена" required />
+        <select name="categoryId">
+            @foreach (Category category in Model.Categories)
+            {
+                <option value="@category.Id">@category.Name</option>
+            }
+        </select>
+        <button>Добавить</button>
+    </form>
+    @foreach (Product product in Model.Products)
+    {
+        <form asp-action="Product" method="post" class="edit-row">
+            <input type="hidden" name="id" value="@product.Id" />
+            <input name="name" value="@product.Name" required maxlength="100" aria-label="Название" />
+            <input name="price" type="number" min="0.01" max="99999999.99" step="0.01" value="@product.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)" required aria-label="Цена" />
+            <select name="categoryId" aria-label="Категория">
+                @foreach (Category category in Model.Categories)
+                {
+                    <option value="@category.Id" selected="@(category.Id == product.CategoryId)">@category.Name</option>
+                }
+            </select>
+            <button class="outline">Сохранить</button>
+        </form>
+    }
+</section>
+<section class="panel">
+    <h2>Клиенты</h2>
+    <form asp-action="Directory" method="post" class="filters">
+        <input type="hidden" name="section" value="customers" /><input type="hidden" name="id" value="0" />
+        <input name="name" placeholder="Имя" required /><input name="phone" placeholder="Телефон" required /><button>Добавить</button>
+    </form>
+    @foreach (Customer item in Model.Customers)
+    {
+        <form asp-action="Directory" method="post" class="edit-row">
+            <input type="hidden" name="section" value="customers" /><input type="hidden" name="id" value="@item.Id" />
+            <input name="name" value="@item.Name" required aria-label="Имя" /><input name="phone" value="@item.Phone" required aria-label="Телефон" /><button class="outline">Сохранить</button>
+        </form>
+    }
+</section>
+<section class="panel">
+    <h2>Сотрудники</h2>
+    <form asp-action="Directory" method="post" class="filters"><input type="hidden" name="section" value="employees" /><input type="hidden" name="id" value="0" /><input name="name" placeholder="Имя" required /><button>Добавить</button></form>
+    @foreach (Employee item in Model.Employees)
+    {
+        <form asp-action="Directory" method="post" class="edit-row"><input type="hidden" name="section" value="employees" /><input type="hidden" name="id" value="@item.Id" /><input name="name" value="@item.Name" required aria-label="Имя" /><button class="outline">Сохранить</button></form>
+    }
+</section>
+<section class="panel">
+    <h2>Категории</h2>
+    <form asp-action="Directory" method="post" class="filters"><input type="hidden" name="section" value="categories" /><input type="hidden" name="id" value="0" /><input name="name" placeholder="Название" required /><button>Добавить</button></form>
+    @foreach (Category item in Model.Categories)
+    {
+        <form asp-action="Directory" method="post" class="edit-row"><input type="hidden" name="section" value="categories" /><input type="hidden" name="id" value="@item.Id" /><input name="name" value="@item.Name" required aria-label="Название" /><button class="outline">Сохранить</button></form>
+    }
+</section>
+<section class="panel">
+    <h2>Способы оплаты</h2>
+    <form asp-action="Directory" method="post" class="filters"><input type="hidden" name="section" value="payments" /><input type="hidden" name="id" value="0" /><input name="name" placeholder="Название" required /><button>Добавить</button></form>
+    @foreach (PaymentMethod item in Model.PaymentMethods)
+    {
+        <form asp-action="Directory" method="post" class="edit-row"><input type="hidden" name="section" value="payments" /><input type="hidden" name="id" value="@item.Id" /><input name="name" value="@item.Name" required aria-label="Название" /><button class="outline">Сохранить</button></form>
+    }
+</section>

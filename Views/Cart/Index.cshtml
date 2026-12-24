@@ -1,0 +1,102 @@
+@model OrderPage
+@{
+    ViewData["Title"] = "Корзина";
+    string[] statuses = { "Новый", "Готовится", "Готов", "Выдан", "Отменён" };
+}
+<div class="section-head">
+    @if (Model.OrderId == 0)
+    {
+        <h1>Корзина</h1>
+    }
+    else
+    {
+        <h1>Заказ №@Model.OrderId</h1>
+    }
+    <a asp-controller="Home" asp-action="Index">Продолжить выбор</a>
+</div>
+<div class="checkout">
+    <section class="panel">
+        <h2>Ваши блюда</h2>
+        @for (int i = 0; i < Model.Cart.Items.Count; i++)
+        {
+            OrderItem item = Model.Cart.Items[i];
+            string name = "Блюдо №" + item.ProductId;
+            foreach (Product product in Model.Products)
+            {
+                if (product.Id == item.ProductId)
+                    name = product.Name;
+            }
+            <div class="cartline">
+                <div><strong>@name</strong><p class="muted">@item.Price.ToString("0.##") ₽ за шт.</p></div>
+                <div class="quantity">
+                    <form asp-action="Quantity" method="post">
+                        <input type="hidden" name="index" value="@i" />
+                        <input type="hidden" name="change" value="-1" />
+                        <button class="outline">−</button>
+                    </form>
+                    <span>@item.Quantity</span>
+                    <form asp-action="Quantity" method="post">
+                        <input type="hidden" name="index" value="@i" />
+                        <input type="hidden" name="change" value="1" />
+                        <button class="outline">+</button>
+                    </form>
+                </div>
+                <strong>@((item.Price * item.Quantity).ToString("0.##")) ₽</strong>
+                <form asp-action="Remove" method="post">
+                    <input type="hidden" name="index" value="@i" />
+                    <button class="outline">Убрать</button>
+                </form>
+            </div>
+        }
+        @if (Model.Cart.Items.Count == 0)
+        {
+            <p class="muted">Корзина пуста.</p>
+        }
+        <form asp-action="Add" method="post" class="filters">
+            <input type="hidden" name="fromCart" value="true" />
+            <select name="id" required>
+                @foreach (Product product in Model.Products)
+                {
+                    <option value="@product.Id">@product.Name — @product.Price ₽</option>
+                }
+            </select>
+            <button>Добавить блюдо</button>
+        </form>
+        <form asp-action="Clear" method="post"><button class="outline">Очистить / отменить редактирование</button></form>
+    </section>
+    <section class="panel summary">
+        <h2>Оформление</h2>
+        <form asp-action="Checkout" method="post" class="stack">
+            <label>Клиент<select name="customerId" required>
+                @foreach (Customer item in Model.Customers)
+                {
+                    <option value="@item.Id" selected="@(item.Id == Model.CustomerId)">@item.Name</option>
+                }
+            </select></label>
+            <label>Сотрудник<select name="employeeId" required>
+                @foreach (Employee item in Model.Employees)
+                {
+                    <option value="@item.Id" selected="@(item.Id == Model.EmployeeId)">@item.Name</option>
+                }
+            </select></label>
+            <label>Оплата<select name="paymentMethodId" required>
+                @foreach (PaymentMethod item in Model.PaymentMethods)
+                {
+                    <option value="@item.Id" selected="@(item.Id == Model.PaymentMethodId)">@item.Name</option>
+                }
+            </select></label>
+            @if (User.IsInRole("admin"))
+            {
+                <label>Статус<select name="status">
+                    @foreach (string status in statuses)
+                    {
+                        <option selected="@(status == Model.Status)">@status</option>
+                    }
+                </select></label>
+            }
+            <div class="between total"><span>Итого</span><strong>@Model.Cart.Total().ToString("0.00") ₽</strong></div>
+            <button disabled="@(Model.Cart.Items.Count == 0)">Подтвердить и сохранить заказ</button>
+        </form>
+        <p class="muted small">Учебный заказ. Реального списания денег нет.</p>
+    </section>
+</div>

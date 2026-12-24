@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Вход";
+}
+<section class="auth panel">
+    <p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p>
+    <h1>Вход</h1>
+    <p class="muted">Войдите, чтобы оформить заказ.</p>
+    @if (ViewBag.Error != null)
+    {
+        <div class="error">@ViewBag.Error</div>
+    }
+    <form asp-action="Login" method="post" class="stack">
+        <label>Логин<input name="login" autocomplete="username" required maxlength="40" /></label>
+        <label>Пароль<input name="password" type="password" autocomplete="current-password" required maxlength="128" /></label>
+        <button>Войти</button>
+    </form>
+    <p>Нет аккаунта? <a asp-action="Register">Зарегистрироваться</a></p>
+</section>

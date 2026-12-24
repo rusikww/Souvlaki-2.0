@@ -1,0 +1,72 @@
+@model MenuPage
+@{
+    ViewData["Title"] = "Меню";
+}
+<section class="hero">
+    <div>
+        <p class="eyebrow">ГРЕЧЕСКАЯ КУХНЯ</p>
+        <h1>Вкус Греции.<br />Каждый день.</h1>
+        <p>Сочные сувлаки, гирос, гарниры и прохладные напитки.</p>
+        <a class="button" href="#menu">Смотреть меню</a>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+        <span>✦</span><strong>SOU<br />VLA<br />KI.</strong><small>FRESH • SIMPLE • GREEK</small>
+    </div>
+</section>
+<section id="menu">
+    <div class="section-head"><h2>Наше меню</h2><span class="muted">Позиций: @Model.Products.Count</span></div>
+    <form method="get" asp-action="Index" class="filters">
+        <input name="search" value="@Model.Search" placeholder="Найти блюдо..." />
+        <select name="categoryId">
+            <option value="0">Все категории</option>
+            @foreach (Category category in Model.Categories)
+            {
+                <option value="@category.Id" selected="@(category.Id == Model.CategoryId)">@category.Name</option>
+            }
+        </select>
+        <select name="sort">
+            <option value="">По ID</option>
+            <option value="name" selected="@(Model.Sort == "name")">Название А–Я</option>
+            <option value="name-desc" selected="@(Model.Sort == "name-desc")">Название Я–А</option>
+            <option value="cheap" selected="@(Model.Sort == "cheap")">Сначала дешевле</option>
+            <option value="expensive" selected="@(Model.Sort == "expensive")">Сначала дороже</option>
+        </select>
+        <button>Найти</button>
+    </form>
+    <div class="cards">
+        @foreach (Product product in Model.Products)
+        {
+            string categoryName = "";
+            foreach (Category category in Model.Categories)
+            {
+                if (category.Id == product.CategoryId)
+                    categoryName = category.Name;
+            }
+            <article class="card">
+                <div class="dish-art"><span>@categoryName</span><strong>@product.Name</strong><i>✦</i></div>
+                <div class="card-body">
+                    <span class="eyebrow">@categoryName</span>
+                    <h3>@product.Name</h3>
+                    <div class="between">
+                        <strong class="price">@product.Price.ToString("0.##") ₽</strong>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <form asp-controller="Cart" asp-action="Add" method="post">
+                                <input type="hidden" name="id" value="@product.Id" />
+                                <button>В корзину +</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a class="button" asp-controller="Account" asp-action="Login">Заказать</a>
+                        }
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+    @if (Model.Products.Count == 0)
+    {
+        <div class="panel">Ничего не найдено.</div>
+    }
+</section>

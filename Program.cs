@@ -1,31 +1,26 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Souvlaki.Models;
 
-namespace Souvlaki;
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllersWithViews();
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie();
+builder.Services.AddAuthorization();
 
-internal static class Program
+WebApplication app = builder.Build();
+
+using (SouvlakiContext db = ContextFactory.Open())
 {
-    [STAThread]
-    static void Main()
-    {
-        ApplicationConfiguration.Initialize();
-
-        try
-        {
-            using (SouvlakiContext db = ContextFactory.Open())
-            {
-                db.Database.Migrate();
-            }
-
-            using LoginForm login = new LoginForm();
-            if (login.ShowDialog() != DialogResult.OK)
-                return;
-
-            Application.Run(new MainForm(login.IsAdmin));
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
+    db.Database.Migrate();
 }
+
+app.UseStaticFiles();
+app.UseRouting();
+app.UseSession();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+app.Run();

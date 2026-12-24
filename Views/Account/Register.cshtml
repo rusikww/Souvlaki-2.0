@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = "Регистрация";
+}
+<section class="auth panel">
+    <p class="eyebrow">НОВЫЙ АККАУНТ</p>
+    <h1>Регистрация</h1>
+    <p class="muted">Создайте аккаунт менеджера.</p>
+    @if (ViewBag.Error != null)
+    {
+        <div class="error">@ViewBag.Error</div>
+    }
+    <form asp-action="Register" method="post" class="stack">
+        <label>Логин<input name="login" required minlength="3" maxlength="40" autocomplete="username" /></label>
+        <label>Пароль (от 8 символов)<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" /></label>
+        <label>Повторите пароль<input name="repeat" type="password" required minlength="8" maxlength="128" autocomplete="new-password" /></label>
+        <button>Создать аккаунт</button>
+    </form>
+    <p>Уже есть аккаунт? <a asp-action="Login">Войти</a></p>
+</section>
