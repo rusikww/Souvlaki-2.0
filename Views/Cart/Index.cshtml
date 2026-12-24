@@ -67,25 +67,28 @@
     <section class="panel summary">
         <h2>Оформление</h2>
         <form asp-action="Checkout" method="post" class="stack">
-            <label>Клиент<select name="customerId" required>
-                @foreach (Customer item in Model.Customers)
-                {
-                    <option value="@item.Id" selected="@(item.Id == Model.CustomerId)">@item.Name</option>
-                }
-            </select></label>
-            <label>Сотрудник<select name="employeeId" required>
-                @foreach (Employee item in Model.Employees)
-                {
-                    <option value="@item.Id" selected="@(item.Id == Model.EmployeeId)">@item.Name</option>
-                }
-            </select></label>
-            <label>Оплата<select name="paymentMethodId" required>
+            @if (Model.OrderId != 0 && User.IsInRole("admin"))
+            {
+                <label>Клиент<select name="customerId" required>
+                    @foreach (Customer item in Model.Customers)
+                    {
+                        <option value="@item.Id" selected="@(item.Id == Model.CustomerId)">@item.Name</option>
+                    }
+                </select></label>
+                <label>Сотрудник<select name="employeeId" required>
+                    @foreach (Employee item in Model.Employees)
+                    {
+                        <option value="@item.Id" selected="@(item.Id == Model.EmployeeId)">@item.Name</option>
+                    }
+                </select></label>
+            }
+            <label>Способ оплаты<select name="paymentMethodId" required>
                 @foreach (PaymentMethod item in Model.PaymentMethods)
                 {
                     <option value="@item.Id" selected="@(item.Id == Model.PaymentMethodId)">@item.Name</option>
                 }
             </select></label>
-            @if (User.IsInRole("admin"))
+            @if (Model.OrderId != 0 && User.IsInRole("admin"))
             {
                 <label>Статус<select name="status">
                     @foreach (string status in statuses)
@@ -95,7 +98,7 @@
                 </select></label>
             }
             <div class="between total"><span>Итого</span><strong>@Model.Cart.Total().ToString("0.00") ₽</strong></div>
-            <button disabled="@(Model.Cart.Items.Count == 0)">Подтвердить и сохранить заказ</button>
+            <button disabled="@(Model.Cart.Items.Count == 0)">Оформить заказ</button>
         </form>
         <p class="muted small">Учебный заказ. Реального списания денег нет.</p>
     </section>

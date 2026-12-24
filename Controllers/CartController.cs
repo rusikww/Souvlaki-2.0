@@ -35,15 +35,54 @@ public class CartController : Controller
         return id.Value;
     }
 
+    private bool IsOnlinePayment(PaymentMethod method)
+    {
+        return method.Name == "Карта" || method.Name == "СБП";
+    }
+
+    private int GetCustomerId(SouvlakiContext db)
+    {
+        string name = "Аккаунт: " + User.Identity!.Name;
+        foreach (Customer customer in db.Customers.ToList())
+        {
+            if (customer.Name == name && customer.Phone == "")
+                return customer.Id;
+        }
+
+        Customer newCustomer = new Customer();
+        newCustomer.Name = name;
+        newCustomer.Phone = "";
+        db.Customers.Add(newCustomer);
+        db.SaveChanges();
+        return newCustomer.Id;
+    }
+
+    private int GetEmployeeId(SouvlakiContext db)
+    {
+        foreach (Employee employee in db.Employees.ToList())
+        {
+            if (employee.Name == "Онлайн-заказы")
+                return employee.Id;
+        }
+
+        Employee newEmployee = new Employee();
+        newEmployee.Name = "Онлайн-заказы";
+        db.Employees.Add(newEmployee);
+        db.SaveChanges();
+        return newEmployee.Id;
+    }
+
     public IActionResult Index()
     {
         using SouvlakiContext db = ContextFactory.Open();
         OrderPage page = new OrderPage();
         page.Cart = GetCart();
         page.Products = db.Products.ToList();
-        page.Customers = db.Customers.ToList();
-        page.Employees = db.Employees.ToList();
-        page.PaymentMethods = db.PaymentMethods.ToList();
+        foreach (PaymentMethod method in db.PaymentMethods.ToList())
+        {
+            if (IsOnlinePayment(method))
+                page.PaymentMethods.Add(method);
+        }
         page.OrderId = GetOrderId();
         if (page.OrderId != 0)
         {
@@ -52,13 +91,21 @@ public class CartController : Controller
             Order? order = db.Orders.Find(page.OrderId);
             if (order == null)
                 return NotFound();
+            page.Customers = db.Customers.ToList();
+            page.Employees = db.Employees.ToList();
             page.CustomerId = order.CustomerId;
             page.EmployeeId = order.EmployeeId;
             page.Status = order.Status;
             foreach (Payment payment in db.Payments.ToList())
             {
                 if (payment.OrderId == order.Id)
+                {
                     page.PaymentMethodId = payment.PaymentMethodId;
+                    PaymentMethod? oldMethod = db.PaymentMethods.Find(payment.PaymentMethodId);
+                    if (oldMethod != null && !IsOnlinePayment(oldMethod) &&
+                        !page.PaymentMethods.Contains(oldMethod))
+                        page.PaymentMethods.Add(oldMethod);
+                }
             }
         }
         return View(page);
@@ -147,7 +194,7 @@ public class CartController : Controller
         bool admin = User.IsInRole("admin");
         if (orderId != 0 && !admin)
             return Forbid();
-        if (!admin)
+        if (orderId == 0)
             status = "Новый";
 
         string[] statuses = { "Новый", "Готовится", "Готов", "Выдан", "Отменён" };
@@ -161,14 +208,37 @@ public class CartController : Controller
         try
         {
             using SouvlakiContext db = ContextFactory.Open();
-            if (db.Customers.Find(customerId) == null || db.Employees.Find(employeeId) == null ||
-                db.PaymentMethods.Find(paymentMethodId) == null)
+            PaymentMethod? method = db.PaymentMethods.Find(paymentMethodId);
+            bool validPayment = method != null && IsOnlinePayment(method);
+
+            // Старый способ оплаты можно сохранить только при редактировании старого заказа.
+            if (orderId != 0 && method != null && !validPayment)
             {
-                TempData["Message"] = "Выберите клиента, сотрудника и оплату.";
+                foreach (Payment old in db.Payments.ToList())
+                {
+                    if (old.OrderId == orderId && old.PaymentMethodId == paymentMethodId)
+                        validPayment = true;
+                }
+            }
+
+            if (!validPayment)
+            {
+                TempData["Message"] = "Выберите способ оплаты: карта или СБП.";
                 return RedirectToAction("Index");
             }
 
             using IDbContextTransaction transaction = db.Database.BeginTransaction();
+
+            if (orderId == 0)
+            {
+                customerId = GetCustomerId(db);
+                employeeId = GetEmployeeId(db);
+            }
+            else if (db.Customers.Find(customerId) == null || db.Employees.Find(employeeId) == null)
+            {
+                TempData["Message"] = "Выберите клиента и сотрудника.";
+                return RedirectToAction("Index");
+            }
             Order order;
             Payment payment = new Payment();
 
