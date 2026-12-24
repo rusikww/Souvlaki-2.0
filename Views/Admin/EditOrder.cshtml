@@ -1,0 +1,38 @@
+@model OrderPage
+@{ ViewData["Title"] = "Изменение заказа"; }
+<div class="section-title"><h1>Заказ № @Model.Id</h1><a asp-action="Orders">К заказам</a></div>
+<form asp-action="EditOrder" method="post" class="panel edit-form">
+    <input type="hidden" name="id" value="@Model.Id" />
+    <div class="fields">
+        <label>Клиент<select name="customerId">
+            @foreach (Customer c in Model.Customers) { <option value="@c.Id" selected="@(c.Id == Model.CustomerId)">@c.Name</option> }
+        </select></label>
+        <label>Сотрудник<select name="employeeId">
+            @foreach (Employee e in Model.Employees) { <option value="@e.Id" selected="@(e.Id == Model.EmployeeId)">@e.Name</option> }
+        </select></label>
+        <label>Оплата<select name="methodId">
+            @foreach (PaymentMethod m in Model.Methods) { <option value="@m.Id" selected="@(m.Id == Model.PaymentMethodId)">@m.Name</option> }
+        </select></label>
+        <label>Статус<select name="status">
+            @foreach (string status in new[] { "Новый", "Готовится", "Готов", "Выдан", "Отменён" }) { <option selected="@(status == Model.Status)">@status</option> }
+        </select></label>
+    </div>
+    <h2>Состав заказа</h2>
+    <p class="muted">Укажите количество для каждого блюда. 0 — убрать из заказа.</p>
+    @foreach (Product product in Model.Products)
+    {
+        int quantity = 0;
+        decimal price = product.Price;
+        foreach (OrderItem item in Model.Items)
+        {
+            if (item.ProductId == product.Id) { quantity = item.Quantity; price = item.Price; }
+        }
+        <div class="edit-row">
+            <span>@product.Name · @price.ToString("0.00") ₽</span>
+            <input type="hidden" name="productIds" value="@product.Id" />
+            <input type="number" name="quantities" value="@quantity" min="0" max="100" required aria-label="Количество @product.Name" />
+        </div>
+    }
+    <label class="check"><input type="checkbox" name="confirm" value="true" required /> Подтверждаю изменение заказа</label>
+    <button type="submit">Сохранить</button>
+</form>

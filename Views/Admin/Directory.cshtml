@@ -1,0 +1,49 @@
+@model DirectoryPage
+@{ ViewData["Title"] = Model.Title; }
+<p class="eyebrow">АДМИНИСТРАТОР</p>
+<h1>@Model.Title</h1>
+<div class="tabs">
+    <a asp-route-section="products">Блюда</a><a asp-route-section="customers">Клиенты</a>
+    <a asp-route-section="employees">Сотрудники</a><a asp-route-section="categories">Категории</a>
+    <a asp-route-section="methods">Способы оплаты</a>
+</div>
+<section class="panel">
+    <h2>Добавить запись</h2>
+    <form class="directory-form" asp-action="Save" method="post">
+        <input type="hidden" name="section" value="@Model.Section" />
+        <input type="hidden" name="id" value="0" />
+        <label>Название / имя<input name="name" required maxlength="100" /></label>
+        @if (Model.Section == "customers") { <label>Телефон<input name="phone" required maxlength="16" /></label> }
+        @if (Model.Section == "products")
+        {
+            <label>Цена<input type="number" name="price" step="0.01" min="0.01" max="99999999" required /></label>
+            <label>Категория<select name="categoryId">
+                @foreach (Category c in Model.Categories) { <option value="@c.Id">@c.Name</option> }
+            </select></label>
+        }
+        <label class="check"><input type="checkbox" name="confirm" value="true" required /> Подтвердить</label>
+        <button type="submit">Добавить</button>
+    </form>
+</section>
+<section class="panel">
+    <h2>Список записей</h2>
+    @foreach (DirectoryRow row in Model.Rows)
+    {
+        <form class="directory-form record" asp-action="Save" method="post">
+            <input type="hidden" name="section" value="@Model.Section" />
+            <input type="hidden" name="id" value="@row.Id" />
+            <span class="muted">№ @row.Id</span>
+            <label>Название / имя<input name="name" value="@row.Name" required maxlength="100" /></label>
+            @if (Model.Section == "customers") { <label>Телефон<input name="phone" value="@row.Phone" required maxlength="16" /></label> }
+            @if (Model.Section == "products")
+            {
+                <label>Цена<input type="number" name="price" value="@row.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)" step="0.01" min="0.01" max="99999999" required /></label>
+                <label>Категория<select name="categoryId">
+                    @foreach (Category c in Model.Categories) { <option value="@c.Id" selected="@(c.Id == row.CategoryId)">@c.Name</option> }
+                </select></label>
+            }
+            <label class="check"><input type="checkbox" name="confirm" value="true" required /> Подтвердить</label>
+            <button class="outline" type="submit">Сохранить</button>
+        </form>
+    }
+</section>

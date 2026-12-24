@@ -1,0 +1,21 @@
+@model List<OrderRow>
+@{ ViewData["Title"] = "Заказы"; }
+<p class="eyebrow">АДМИНИСТРАТОР</p>
+<h1>Заказы</h1>
+<form class="filters" method="get"><input name="search" placeholder="Поиск по заказам" /><button type="submit">Найти</button></form>
+<div class="panel table-wrap">
+<table>
+<thead><tr><th>№ / дата</th><th>Клиент</th><th>Сотрудник</th><th>Блюда</th><th>Оплата</th><th>Сумма</th><th>Статус</th><th></th></tr></thead>
+<tbody>
+@foreach (OrderRow order in Model)
+{
+    <tr>
+        <td>@order.Id<br /><small>@order.Date.ToString("dd.MM.yyyy")</small></td>
+        <td>@order.Customer</td><td>@order.Employee</td><td>@order.Dishes</td><td>@order.Payment</td>
+        <td>@order.Total.ToString("0.00") ₽</td><td><span class="tag">@order.Status</span></td>
+        <td><a asp-action="EditOrder" asp-route-id="@order.Id">Изменить</a></td>
+    </tr>
+}
+</tbody>
+</table>
+</div>

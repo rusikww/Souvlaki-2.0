@@ -1,0 +1,51 @@
+@model OrderPage
+@{
+    ViewData["Title"] = "Корзина";
+}
+<div class="section-title"><div><p class="eyebrow">ОФОРМЛЕНИЕ</p><h1>Корзина</h1></div><a asp-action="Index">Вернуться в меню</a></div>
+@if (Model.Items.Count == 0)
+{
+    <div class="panel"><h2>Корзина пока пустая</h2><a class="button" asp-action="Index">Выбрать блюда</a></div>
+}
+else
+{
+    <div class="split">
+        <section class="panel">
+            @foreach (OrderItem item in Model.Items)
+            {
+                <div class="cart-row">
+                    <div><h3>@Model.ProductName(item.ProductId)</h3><span class="muted">@item.Price.ToString("0.00") ₽ за шт.</span></div>
+                    <form class="inline" asp-action="Quantity" method="post">
+                        <input type="hidden" name="id" value="@item.ProductId" />
+                        <input type="number" name="quantity" value="@item.Quantity" min="1" max="100" required aria-label="Количество" />
+                        <button class="outline" type="submit">Изменить</button>
+                    </form>
+                    <strong>@((item.Price * item.Quantity).ToString("0.00")) ₽</strong>
+                    <form asp-action="Quantity" method="post">
+                        <input type="hidden" name="id" value="@item.ProductId" />
+                        <input type="hidden" name="quantity" value="0" />
+                        <button class="outline" type="submit">Убрать</button>
+                    </form>
+                </div>
+            }
+        </section>
+        <section class="panel checkout">
+            <h2>Ваш заказ</h2>
+            <div class="sum"><span>Итого</span><strong>@Model.Total().ToString("0.00") ₽</strong></div>
+            <form asp-action="Checkout" method="post">
+                <label>Клиент<select name="customerId" required><option value="">Выберите</option>
+                    @foreach (Customer c in Model.Customers) { <option value="@c.Id">@c.Name</option> }
+                </select></label>
+                <label>Сотрудник<select name="employeeId" required><option value="">Выберите</option>
+                    @foreach (Employee e in Model.Employees) { <option value="@e.Id">@e.Name</option> }
+                </select></label>
+                <label>Оплата<select name="methodId" required><option value="">Выберите</option>
+                    @foreach (PaymentMethod m in Model.Methods) { <option value="@m.Id">@m.Name</option> }
+                </select></label>
+                <label class="check"><input type="checkbox" name="confirm" value="true" required /> Подтверждаю заказ</label>
+                <button type="submit">Оформить заказ</button>
+            </form>
+            <small class="muted">Учебный заказ. Реального списания денег нет.</small>
+        </section>
+    </div>
+}

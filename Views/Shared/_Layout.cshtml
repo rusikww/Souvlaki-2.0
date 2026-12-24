@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] — Сувлачная</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<header>
+    <nav class="nav">
+        <a class="brand" asp-controller="Home" asp-action="Index"><span class="logo">Σ</span> СУВЛАЧНАЯ</a>
+        <div class="navlinks">
+            <a asp-controller="Home" asp-action="Index">Меню</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-controller="Home" asp-action="Basket">Корзина</a>
+                @if (User.IsInRole("admin"))
+                {
+                    <a asp-controller="Admin" asp-action="Orders">Заказы</a>
+                    <a asp-controller="Admin" asp-action="Directory">Управление</a>
+                }
+                <span class="username">@User.Identity.Name</span>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button class="outline" type="submit">Выйти</button>
+                </form>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Register">Регистрация</a>
+                <a class="button" asp-controller="Account" asp-action="Login">Войти</a>
+            }
+        </div>
+    </nav>
+</header>
+<main class="container">
+    @if (TempData["Message"] != null)
+    {
+        <div class="notice">@TempData["Message"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="error">@TempData["Error"]</div>
+    }
+    @RenderBody()
+</main>
+<footer><span>Сувлачная · Учебный проект</span><span>Сочи · 2026</span></footer>
+</body>
+</html>
