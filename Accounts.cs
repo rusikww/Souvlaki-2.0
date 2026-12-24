@@ -58,7 +58,7 @@ public static class Accounts
     {
         login = login.Trim().ToLowerInvariant();
         if (ReservedLogin(login))
-            return Access.Login(login, password);
+            return BuiltInLogin(login, password);
 
         if (!ValidLogin(login) || !ValidPassword(password))
             return null;
@@ -72,5 +72,21 @@ public static class Accounts
             return "manager";
 
         return null;
+    }
+
+    public static string? BuiltInLogin(string login, string password)
+    {
+        string? expected;
+        if (login == "admin")
+            expected = Environment.GetEnvironmentVariable("SOUVLAKI_ADMIN_PASSWORD");
+        else if (login == "manager")
+            expected = Environment.GetEnvironmentVariable("SOUVLAKI_MANAGER_PASSWORD");
+        else
+            return null;
+
+        if (string.IsNullOrEmpty(expected) || expected.Length < 8 || password != expected)
+            return null;
+
+        return login;
     }
 }

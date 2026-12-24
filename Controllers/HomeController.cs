@@ -12,7 +12,9 @@ public class HomeController : Controller
         using SouvlakiContext db = ContextFactory.Open();
         MenuPage page = new MenuPage();
         page.Categories = db.Categories.ToList();
-        page.Search = search ?? "";
+        page.Search = "";
+        if (search != null)
+            page.Search = search;
         page.CategoryId = category;
         page.Sort = sort;
 
@@ -91,9 +93,11 @@ public class HomeController : Controller
         using SouvlakiContext db = ContextFactory.Open();
         OrderPage page = new OrderPage();
         page.Items = ReadCart().Items;
-        page.Customers = db.Customers.ToList();
-        page.Employees = db.Employees.ToList();
-        page.Methods = db.PaymentMethods.ToList();
+        foreach (PaymentMethod method in db.PaymentMethods.ToList())
+        {
+            if (IsOnlinePayment(method))
+                page.Methods.Add(method);
+        }
         page.Products = db.Products.ToList();
         return View(page);
     }
@@ -122,17 +126,52 @@ public class HomeController : Controller
         return RedirectToAction("Basket");
     }
 
+    private bool IsOnlinePayment(PaymentMethod method)
+    {
+        return method.Name == "Карта" || method.Name == "СБП";
+    }
+
+    private int CustomerId(SouvlakiContext db)
+    {
+        string name = "Аккаунт: " + User.Identity!.Name;
+        foreach (Customer customer in db.Customers.ToList())
+        {
+            if (customer.Name == name && customer.Phone == "")
+                return customer.Id;
+        }
+
+        Customer newCustomer = new Customer();
+        newCustomer.Name = name;
+        db.Customers.Add(newCustomer);
+        db.SaveChanges();
+        return newCustomer.Id;
+    }
+
+    private int EmployeeId(SouvlakiContext db)
+    {
+        foreach (Employee employee in db.Employees.ToList())
+        {
+            if (employee.Name == "Онлайн-заказы")
+                return employee.Id;
+        }
+
+        Employee newEmployee = new Employee();
+        newEmployee.Name = "Онлайн-заказы";
+        db.Employees.Add(newEmployee);
+        db.SaveChanges();
+        return newEmployee.Id;
+    }
+
     [Authorize, HttpPost]
-    public IActionResult Checkout(int customerId, int employeeId, int methodId, bool confirm)
+    public IActionResult Checkout(int methodId, bool confirm)
     {
         Cart cart = ReadCart();
         using SouvlakiContext db = ContextFactory.Open();
+        PaymentMethod? method = db.PaymentMethods.Find(methodId);
         if (!ModelState.IsValid || !confirm || cart.Items.Count == 0 ||
-            db.Customers.Find(customerId) == null ||
-            db.Employees.Find(employeeId) == null ||
-            db.PaymentMethods.Find(methodId) == null)
+            method == null || !IsOnlinePayment(method))
         {
-            TempData["Error"] = "Заполните данные заказа и подтвердите оформление.";
+            TempData["Error"] = "Выберите карту или СБП и подтвердите заказ.";
             return RedirectToAction("Basket");
         }
 
@@ -154,8 +193,8 @@ public class HomeController : Controller
         using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction = db.Database.BeginTransaction();
         Order order = new Order();
         order.Date = DateTime.Now;
-        order.CustomerId = customerId;
-        order.EmployeeId = employeeId;
+        order.CustomerId = CustomerId(db);
+        order.EmployeeId = EmployeeId(db);
         order.Status = "Новый";
         db.Orders.Add(order);
         db.SaveChanges();

@@ -30,16 +30,10 @@ else
             }
         </section>
         <section class="panel checkout">
-            <h2>Ваш заказ</h2>
+            <h2>Оформление</h2>
             <div class="sum"><span>Итого</span><strong>@Model.Total().ToString("0.00") ₽</strong></div>
             <form asp-action="Checkout" method="post">
-                <label>Клиент<select name="customerId" required><option value="">Выберите</option>
-                    @foreach (Customer c in Model.Customers) { <option value="@c.Id">@c.Name</option> }
-                </select></label>
-                <label>Сотрудник<select name="employeeId" required><option value="">Выберите</option>
-                    @foreach (Employee e in Model.Employees) { <option value="@e.Id">@e.Name</option> }
-                </select></label>
-                <label>Оплата<select name="methodId" required><option value="">Выберите</option>
+                <label>Способ оплаты<select name="methodId" required><option value="">Выберите</option>
                     @foreach (PaymentMethod m in Model.Methods) { <option value="@m.Id">@m.Name</option> }
                 </select></label>
                 <label class="check"><input type="checkbox" name="confirm" value="true" required /> Подтверждаю заказ</label>

@@ -2,17 +2,10 @@
 @{
     ViewData["Title"] = "Меню";
 }
-<section class="hero">
-    <div>
-        <p class="eyebrow">ГРЕЧЕСКАЯ КУХНЯ</p>
-        <h1>Вкус Греции.<br />Прямо здесь.</h1>
-        <p>Сувлаки, гирос, горячие блюда и напитки. Выберите любимое и оформите заказ.</p>
-        <a class="button light" href="#menu">Смотреть меню</a>
-    </div>
-    <div class="hero-art" aria-hidden="true">Σ<span>ΕΛΛΑΔΑ</span></div>
-</section>
+<h1>Сувлачная</h1>
+<p>Выберите блюдо и оформите заказ.</p>
 <section id="menu">
-    <div class="section-title"><div><p class="eyebrow">НАШИ БЛЮДА</p><h2>Меню</h2></div><span class="muted">@Model.Products.Count позиций</span></div>
+    <div class="section-title"><div><h2>Меню</h2></div><span class="muted">@Model.Products.Count позиций</span></div>
     <form class="filters" method="get" asp-action="Index">
         <input name="search" value="@Model.Search" placeholder="Поиск блюда" aria-label="Поиск блюда" />
         <select name="category" aria-label="Категория">
@@ -43,7 +36,6 @@
                 }
             }
             <article class="product">
-                <div class="product-art"><span>Σ</span><small>@category</small></div>
                 <div class="product-body">
                     <div class="tag">@category</div>
                     <h3>@product.Name</h3>

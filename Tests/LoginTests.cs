@@ -15,11 +15,11 @@ public class LoginTests
         try
         {
             Environment.SetEnvironmentVariable(key, secret);
-            Assert.Equal(role, Access.Login(role, secret));
-            Assert.Null(Access.Login(role, secret + "X"));
-            Assert.Null(Access.Login("cashier", secret));
+            Assert.Equal(role, Accounts.BuiltInLogin(role, secret));
+            Assert.Null(Accounts.BuiltInLogin(role, secret + "X"));
+            Assert.Null(Accounts.BuiltInLogin("cashier", secret));
             Environment.SetEnvironmentVariable(key, null);
-            Assert.Null(Access.Login(role, ""));
+            Assert.Null(Accounts.BuiltInLogin(role, ""));
         }
         finally
         {
