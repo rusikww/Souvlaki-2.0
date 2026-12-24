@@ -101,6 +101,11 @@ public class HomeController : Controller
     [Authorize, HttpPost]
     public IActionResult Quantity(int id, int quantity)
     {
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Введите правильное количество.";
+            return RedirectToAction("Basket");
+        }
         Cart cart = ReadCart();
         for (int i = 0; i < cart.Items.Count; i++)
         {
@@ -146,7 +151,7 @@ public class HomeController : Controller
             return RedirectToAction("Basket");
         }
 
-        using var transaction = db.Database.BeginTransaction();
+        using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction = db.Database.BeginTransaction();
         Order order = new Order();
         order.Date = DateTime.Now;
         order.CustomerId = customerId;

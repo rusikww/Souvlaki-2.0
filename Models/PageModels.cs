@@ -63,6 +63,7 @@ public class DirectoryRow
 public class DirectoryPage
 {
     public string Section { get; set; } = "";
+    public string Search { get; set; } = "";
     public string Title { get; set; } = "";
     public List<DirectoryRow> Rows { get; set; } = new List<DirectoryRow>();
     public List<Category> Categories { get; set; } = new List<Category>();

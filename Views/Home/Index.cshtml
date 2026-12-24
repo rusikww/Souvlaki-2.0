@@ -36,7 +36,12 @@
         {
             string category = "";
             foreach (Category c in Model.Categories)
-                if (c.Id == product.CategoryId) category = c.Name;
+            {
+                if (c.Id == product.CategoryId)
+                {
+                    category = c.Name;
+                }
+            }
             <article class="product">
                 <div class="product-art"><span>Σ</span><small>@category</small></div>
                 <div class="product-body">

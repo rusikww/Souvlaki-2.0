@@ -150,7 +150,7 @@ public class AdminController : Controller
         return RedirectToAction("EditOrder", new { id = id });
     }
 
-    public IActionResult Directory(string section = "products")
+    public IActionResult Directory(string section = "products", string? search = null)
     {
         using SouvlakiContext db = ContextFactory.Open();
         DirectoryPage page = new DirectoryPage();
@@ -188,12 +188,19 @@ public class AdminController : Controller
         }
         else return NotFound();
 
+        page.Search = search ?? "";
+        for (int i = page.Rows.Count - 1; i >= 0; i--)
+        {
+            string text = page.Rows[i].Name + " " + page.Rows[i].Phone;
+            if (!text.Contains(page.Search, StringComparison.OrdinalIgnoreCase))
+                page.Rows.RemoveAt(i);
+        }
         return View(page);
     }
 
     [HttpPost]
     public IActionResult Save(string section, int id, string? name,
-        string? phone, decimal price, int categoryId, bool confirm)
+        string? phone, string? price, int categoryId, bool confirm)
     {
         name = (name ?? "").Trim();
         phone = (phone ?? "").Trim();
@@ -203,13 +210,16 @@ public class AdminController : Controller
         using SouvlakiContext db = ContextFactory.Open();
         if (section == "products")
         {
-            if (price <= 0 || price > 99999999m || db.Categories.Find(categoryId) == null)
+            decimal amount;
+            if (!decimal.TryParse(price, System.Globalization.NumberStyles.AllowDecimalPoint,
+                System.Globalization.CultureInfo.InvariantCulture, out amount) ||
+                amount <= 0 || amount > 99999999m || db.Categories.Find(categoryId) == null)
                 return DirectoryError(section, "Проверьте цену и категорию.");
             Product? item = new Product();
             if (id != 0) item = db.Products.Find(id);
             if (item == null) return NotFound();
             item.Name = name;
-            item.Price = price;
+            item.Price = amount;
             item.CategoryId = categoryId;
             if (id == 0) db.Products.Add(item);
         }

@@ -27,6 +27,11 @@
 </section>
 <section class="panel">
     <h2>Список записей</h2>
+    <form class="filters" asp-action="Directory" method="get">
+        <input type="hidden" name="section" value="@Model.Section" />
+        <input name="search" value="@Model.Search" placeholder="Поиск записи" />
+        <button type="submit">Найти</button>
+    </form>
     @foreach (DirectoryRow row in Model.Rows)
     {
         <form class="directory-form record" asp-action="Save" method="post">
